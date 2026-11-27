@@ -358,6 +358,7 @@ export default {
           ],
           stream: true,
           temperature: 0.2,
+          chat_template_kwargs: { enable_thinking: false },
           max_completion_tokens: 1024
         }
       );
