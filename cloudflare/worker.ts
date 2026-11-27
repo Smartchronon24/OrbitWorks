@@ -8,7 +8,7 @@ import {
   type VectorizeBinding
 } from './rag/types';
 
-const DEFAULT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const DEFAULT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const WORDS_PER_QUESTION = 25;
 const MAX_QUESTIONS = 4;
 const MAX_WORDS = WORDS_PER_QUESTION * MAX_QUESTIONS;
@@ -358,7 +358,7 @@ export default {
           ],
           stream: true,
           temperature: 0.2,
-          max_tokens: 1024
+          max_completion_tokens: 1024
         }
       );
 
@@ -374,7 +374,8 @@ export default {
 
       const objectResult = asRecord(result);
       return json(objectResult || { error: 'The AI service returned an invalid response.' }, 200, origin);
-    } catch {
+    } catch (error) {
+      console.error('Chat request failed.', error);
       return json({ error: 'The AI service could not process that request.' }, 502, origin);
     }
   }

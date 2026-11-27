@@ -17,7 +17,7 @@
   ],
   "vars": {
     "_comment": "Run this command to list the available models: npx wrangler ai models list",
-    "MODEL": "@cf/meta/llama-3.1-8b-instruct-fp8",
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "ALLOWED_ORIGIN": "http://localhost:4321,https://smartchronon24.github.io"
   }
 }

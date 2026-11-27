@@ -170,17 +170,46 @@ const { endpoint = import.meta.env.PUBLIC_AI_API_URL || '/api/chat' } = Astro.pr
       send.setAttribute('aria-busy', String(busy));
     };
 
-    const isNearBottom = () =>
-      messages.scrollHeight - messages.scrollTop - messages.clientHeight < 48;
+    let followResponse = true;
+    let lastScrollTop = messages.scrollTop;
+    let lastTouchY: number | null = null;
+
+    const isAtBottom = () =>
+      messages.scrollHeight - messages.scrollTop - messages.clientHeight <= 1;
+
+    messages.addEventListener('wheel', (event) => {
+      if (event.deltaY < 0) followResponse = false;
+    }, { passive: true });
+
+    messages.addEventListener('touchstart', (event) => {
+      const touch = event.touches[0];
+      lastTouchY = touch ? touch.clientY : null;
+    }, { passive: true });
+
+    messages.addEventListener('touchmove', (event) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      if (lastTouchY !== null && touch.clientY > lastTouchY) followResponse = false;
+      lastTouchY = touch.clientY;
+    }, { passive: true });
+
+    messages.addEventListener('touchend', () => {
+      lastTouchY = null;
+    }, { passive: true });
+
+    messages.addEventListener('scroll', () => {
+      if (messages.scrollTop < lastScrollTop) followResponse = false;
+      else if (isAtBottom()) followResponse = true;
+      lastScrollTop = messages.scrollTop;
+    });
 
     const appendText = (message: MessageElement, text: string) => {
-      const shouldFollow = isNearBottom();
       const content = message.querySelector<HTMLElement>('.ai-message-content');
       if (content) {
         content.dataset.raw = (content.dataset.raw || '') + text;
         renderAssistant(message);
       }
-      if (shouldFollow) messages.scrollTop = messages.scrollHeight;
+      if (followResponse) messages.scrollTop = messages.scrollHeight;
     };
 
     const renderAssistant = (message: MessageElement) => {
@@ -208,6 +237,24 @@ const { endpoint = import.meta.env.PUBLIC_AI_API_URL || '/api/chat' } = Astro.pr
         if (typeof record[key] === 'string') return record[key];
       }
       return '';
+    };
+
+    const getErrorMessage = (detail: string, status: number) => {
+      if (!detail) return `Request failed (${status})`;
+      try {
+        const payload: unknown = JSON.parse(detail);
+        if (
+          payload &&
+          typeof payload === 'object' &&
+          'error' in payload &&
+          typeof payload.error === 'string'
+        ) {
+          return payload.error;
+        }
+      } catch {
+        return detail;
+      }
+      return detail;
     };
 
     const readResponse = async (response: Response, assistant: MessageElement) => {
@@ -278,7 +325,7 @@ const { endpoint = import.meta.env.PUBLIC_AI_API_URL || '/api/chat' } = Astro.pr
         });
         if (!response.ok) {
           const detail = await response.text();
-          throw new Error(detail || `Request failed (${response.status})`);
+          throw new Error(getErrorMessage(detail, response.status));
         }
         await readResponse(response, assistant);
         assistant.classList.remove('ai-message--pending');
