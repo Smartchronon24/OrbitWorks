@@ -236,6 +236,17 @@ const { endpoint = import.meta.env.PUBLIC_AI_API_URL || '/api/chat' } = Astro.pr
       for (const key of ['response', 'text', 'text_response']) {
         if (typeof record[key] === 'string') return record[key];
       }
+      const choices = record.choices;
+      if (Array.isArray(choices)) {
+        const choice = choices[0];
+        if (choice && typeof choice === 'object') {
+          const delta = (choice as Record<string, unknown>).delta;
+          if (delta && typeof delta === 'object') {
+            const content = (delta as Record<string, unknown>).content;
+            if (typeof content === 'string') return content;
+          }
+        }
+      }
       return '';
     };
 
